@@ -1,5 +1,8 @@
 # Auditoría de terceros (2026-11-07, corregida el 2026-11-08)
 
+**2026-12-07:** el marketplace ya no trae terceros. Sigue en uso solo `pr-review-toolkit`, desde la plantilla
+`claude-review.yml`; lo demás queda como registro.
+
 Las correcciones del 2026-11-08 salen de la revisión en `investigacion/09-revision-2026-11-08.md` (sección D).
 
 Checklist aplicada (de `investigacion/04-pruebas-revision-seguridad.md`): leer `hooks.json`, `.mcp.json`, `bin/` y scripts; buscar red, lectura de `~/.aws`, `~/.ssh`, `.env`, `~/.claude`, escrituras fuera del proyecto, telemetría e instalaciones en tiempo de ejecución. Clones de solo lectura en el commit fijado; no se ejecutó ningún script.

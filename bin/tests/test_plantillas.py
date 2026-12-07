@@ -81,10 +81,12 @@ def marketplace_de_revision(flujo: str) -> dict:
 def test_la_revision_usa_pr_review_toolkit_en_el_commit_auditado():
     """claude-review.yml instala pr-review-toolkit desde el commit que el kit fijó y auditó, no desde main."""
     flujo = (KIT / "plantillas" / "github" / "workflows" / "claude-review.yml").read_text()
-    entradas = json.loads((KIT / ".claude-plugin" / "marketplace.json").read_text())["plugins"]
-    auditada = next(p["source"] for p in entradas if p["name"] == "pr-review-toolkit")
     marketplace = marketplace_de_revision(flujo)
-    assert [p["source"] for p in marketplace["plugins"]] == [auditada]  # mismo url, path, ref y sha
+    [fuente] = [p["source"] for p in marketplace["plugins"]]
+    assert fuente["url"] == "https://github.com/anthropics/claude-plugins-official.git"
+    assert fuente["path"] == "plugins/pr-review-toolkit"
+    assert re.fullmatch(r"[0-9a-f]{40}", fuente["sha"])
+    assert fuente["sha"] in (KIT / "terceros" / "AUDITORIA.md").read_text()  # el commit que se auditó
     assert re.search(r"plugin_marketplaces: \$\{\{ runner\.temp \}\}/marketplace-revision\n", flujo)
     assert f'plugins: "pr-review-toolkit@{marketplace["name"]}"' in flujo
 

@@ -5,8 +5,7 @@ description: Explica un resultado de modelo o de datos (un experimento, una eval
 
 # explicar-resultado
 
-`explicar-cambios` (plugin explicador) explica el código línea por línea. Esta skill hace lo mismo con un
-resultado: obliga a decir qué se afirma, con qué cifra, medida contra qué y con qué alcance. Las cifras salen
+Esta skill explica un resultado: obliga a decir qué se afirma, con qué cifra, medida contra qué y con qué alcance. Las cifras salen
 del archivo que escribió el experimento, así la explicación no puede mostrar un número inventado.
 
 ## Pasos
@@ -33,7 +32,7 @@ del archivo que escribió el experimento, así la explicación no puede mostrar 
      - `alcance`: `{"unidades": <n>, "grupos": <n>, "descripcion": "8.980 palmas de 11 lotes, un vuelo por lote"}`.
      - `no_comprobado`: lista de lo que esta afirmación no cubre (lotes, fechas, sensores, clases). No puede
        quedar vacía: siempre hay algo fuera.
-   - `alertas`: lo raro que veas al explicar, con el mismo esquema de `explicar-cambios`:
+   - `alertas`: lo raro que veas al explicar, con este esquema:
      `{"tipo": "bug" | "riesgo" | "duda", "estado": "abierta" | "resuelta" | "descartada", "texto": "...", "motivo": "..."}`.
      Un error solo se descarta si lo decidió la persona: `motivo` dice quién y por qué.
    - `veredicto`: `{"estado": "se_apoya" | "se_refuta" | "intermedio" | "no_aplica", "texto": "<una frase>"}`,
@@ -111,7 +110,7 @@ Son las que destapan errores. Si alguna respuesta es "no sé", es una alerta de 
 - ¿Cuántas unidades positivas hay de verdad en la muestra? Con pocas, el intervalo es ancho.
 
 ## Cuándo no aplica
-- Cambios solo de código: usa `explicar-cambios`.
+- Cambios solo de código.
 - Exploraciones rápidas que no se van a reportar ni a usar para decidir.
 
 ## Verificación

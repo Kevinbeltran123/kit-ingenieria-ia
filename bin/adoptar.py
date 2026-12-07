@@ -1,7 +1,7 @@
 """Aplica las plantillas del kit a un repo sin sobrescribir nada.
 
 Uso:
-    python3 bin/adoptar.py /ruta/al/repo [--perfil base|datos|ml] [--dry-run]
+    python3 bin/adoptar.py /ruta/al/repo [--perfil base|ml] [--dry-run]
                            [--marketplace-github OWNER/REPO [--ref REF]] [--sin-docker]
 
 - Copia cada plantilla solo si el archivo no existe en el repo.
@@ -23,17 +23,8 @@ PLANTILLAS = KIT / "plantillas"
 MARKETPLACE = "kit-ingenieria-ia"
 
 PLUGINS = {
-    "base": ["calidad-python", "barreras", "flujo", "python-ingenieria", "explicador"],
-    "datos": [
-        "calidad-python",
-        "barreras",
-        "flujo",
-        "python-ingenieria",
-        "explicador",
-        "datos-optimizacion",
-        "devops-aws",
-    ],
-    "ml": ["calidad-python", "barreras", "flujo", "python-ingenieria", "explicador", "ml-vision", "devops-aws"],
+    "base": ["calidad-python", "barreras", "python-ingenieria"],
+    "ml": ["calidad-python", "barreras", "python-ingenieria", "ml-vision"],
 }
 
 COPIAS = [

@@ -1,8 +1,0 @@
-{
-  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
-  "name": "explicador",
-  "description": "Explica cada cambio línea por línea en un HTML local (código y terminal lado a lado) y lo exige antes de abrir un PR",
-  "author": { "name": "Kevin Beltran" },
-  "license": "MIT",
-  "keywords": ["explicacion", "revision", "pr", "aprendizaje", "hooks"]
-}
