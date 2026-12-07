@@ -51,7 +51,7 @@ Cuando un agente hizo otra cosa, se atascó o entregó algo que no servía:
 2. Clasifica la causa: faltaba la comprobación, faltaban límites, el contexto apuntaba a otro sitio, la meta era
    ambigua, la tarea era demasiado grande para una sesión, o el fallo fue de la herramienta y no del pedido.
 3. Devuelve el pedido corregido (con la forma del paso 3) y una línea con la causa.
-4. Si el mismo tropiezo ya pasó antes, propón convertirlo en regla con `/correct` (plugin `flujo`) o una línea en
+4. Si el mismo tropiezo ya pasó antes, propón convertirlo en una línea de
    `CLAUDE.md`; no lo escribas sin el sí de la persona.
 
 ## Aviso automático

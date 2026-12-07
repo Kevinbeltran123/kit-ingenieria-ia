@@ -4,8 +4,7 @@ Se aplican con `bin/adoptar.py`, que **nunca sobrescribe** archivos existentes:
 
     python3 bin/adoptar.py /ruta/al/repo --dry-run          # ver qué haría
     python3 bin/adoptar.py /ruta/al/repo                    # perfil base
-    python3 bin/adoptar.py /ruta/al/repo --perfil datos     # + datos-optimizacion, devops-aws
-    python3 bin/adoptar.py /ruta/al/repo --perfil ml        # + ml-vision, devops-aws
+    python3 bin/adoptar.py /ruta/al/repo --perfil ml        # + ml-vision
     python3 bin/adoptar.py /ruta/al/repo --sin-docker
 
 | Plantilla | Destino en el repo | Notas |

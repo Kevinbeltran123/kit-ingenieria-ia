@@ -14,7 +14,7 @@ target-version = "py39"  # los hooks corren con el python3 de macOS y de Amazon 
 # habría que refactorizarlos primero.
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "RET", "PIE", "C4", "PERF", "ARG", "FBT001", "FBT002", "ERA", "PTH", "N", "RUF"]
 ignore = ["PERF203"]  # try/except dentro de bucles de decenas de elementos (archivos JSON, filas de un CSV)
-allowed-confusables = ["–", "−"]  # tipografía intencional: rangos y líneas borradas en el HTML del explicador
+allowed-confusables = ["–", "−"]  # tipografía intencional: rangos y líneas borradas
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["ARG", "FBT", "E501"]  # fixtures que no se usan, bools de parametrize, comandos largos de prueba

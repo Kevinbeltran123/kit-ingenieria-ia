@@ -1,5 +1,12 @@
 # Estado
 
+## Dónde quedamos (2026-12-07)
+Limpieza por uso real: el kit solo lo activa appalma-modelo, y en 302 sesiones de 30 días no se usaron `explicador`
+(retirado por Kevin el 24-nov), `flujo`, `devops-aws` ni `datos-optimizacion`; los 12 terceros del marketplace no los
+activaba ningún proyecto. Se quitaron los cuatro plugins, el perfil `datos` de `adoptar.py` y las entradas de terceros;
+`pr-review-toolkit` sigue fijado por SHA en `claude-review.yml`. Siguen: `calidad-python`, `barreras`,
+`python-ingenieria`, `ml-vision`, `flota` y `afinar`.
+
 ## Dónde quedamos (2026-11-17)
 Plugin nuevo `flota` (rama `feat/flota`): coordinador de varios trabajadores Claude y Codex en carriles de herdr, adaptado
 de la skill «coordinator» de copybook.page. Trae `carril.py` (worktree, agente, diálogos de confianza, brief, commit del

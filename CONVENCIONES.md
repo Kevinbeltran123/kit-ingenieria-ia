@@ -47,6 +47,7 @@ Ejemplo de referencia: `plugins/calidad-python/`.
 6. Nada instalado globalmente, nada fuera de la carpeta del kit, sin operaciones de git.
 
 ## Terceros
-- Siempre fijados por `sha` de 40 caracteres en `marketplace.json`. Si cambia el de `pr-review-toolkit`, cambia
-  también en `plantillas/github/workflows/claude-review.yml` (una prueba de `bin/tests` lo exige).
+- El marketplace no trae terceros. El único que usa el kit, `pr-review-toolkit`, va fijado por `sha` de 40
+  caracteres en `plantillas/github/workflows/claude-review.yml`, y ese `sha` está en `terceros/AUDITORIA.md` (una
+  prueba de `bin/tests` lo exige).
 - Auditados con la checklist de `investigacion/04-pruebas-revision-seguridad.md` antes de entrar; resultado en `terceros/AUDITORIA.md`.

@@ -75,12 +75,13 @@ def test_claude_code_del_ci_sale_del_lockfile():
     assert lock["node_modules/@anthropic-ai/claude-code"]["version"] == paquete
 
 
-def test_terceros_fijados_por_sha_de_40():
+def test_marketplace_solo_plugins_propios():
+    """Sin terceros en el marketplace: el único que usa el kit, pr-review-toolkit, lo fija claude-review.yml."""
     plugins = json.loads(texto(".claude-plugin/marketplace.json"))["plugins"]
-    terceros = [p for p in plugins if isinstance(p["source"], dict)]
-    assert terceros
-    for p in terceros:
-        assert re.fullmatch(r"[0-9a-f]{40}", p["source"]["sha"]), p["name"]
+    assert plugins
+    for p in plugins:
+        assert p["source"] == f"./plugins/{p['name']}", p["name"]
+        assert (KIT / "plugins" / p["name"] / ".claude-plugin" / "plugin.json").is_file(), p["name"]
 
 
 def test_ruff_del_kit_una_sola_version():

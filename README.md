@@ -11,19 +11,14 @@ Se instala **por repo**, nunca global.
 |---|---|---|
 | `calidad-python` | Hooks: solo tú silencias reglas o saltas pruebas (`# noqa`, `# type: ignore`, `skip`…); ruff al editar; tipos, import-linter y pytest antes de terminar; aviso de macOS. Skill `verify` | base |
 | `barreras` | Bloquea apply/deploy/destroy, SQL destructivo en producción, edición de `.env`/lockfiles/migraciones aplicadas, lectura de secretos | base |
-| `flujo` | Superpowers v7.0.2 (5 skills, fijado por SHA): brainstorming, planes, TDD, depuración, verificar antes de terminar; y `/correct` de pstack, que convierte una corrección repetida en una regla que se cumple sola | base |
 | `python-ingenieria` | Arquitectura hexagonal pragmática, deuda técnica, documentación, rendimiento, calidad de pruebas (mutmut), cadena de suministro | base |
-| `devops-aws` | Acceso seguro del agente a AWS, GitHub Actions seguras, Dockerfile con uv, IaC sin apply, observabilidad | base (opcional) |
-| `datos-optimizacion` | Formular modelos de optimización con verificador, ingesta idempotente, contratos de datos, migraciones Alembic | datos |
 | `ml-vision` | División sin fuga (con verificador), receta de entrenamiento, carga segura, licencias, fichas, despliegue en AWS; hooks de evaluador bloqueado y licencias | ml |
-| `explicador` | Explica cada cambio línea por línea en un HTML local (código y terminal lado a lado); el hook lo exige antes de `gh pr create` | base |
 | `flota` | Coordinador de varios trabajadores Claude y Codex en carriles de herdr: briefs, entregas READY, puerta por tandas, tablero interactivo y avisos en cmux | opcional |
 | `afinar` | `/afinar <pedido>` lo convierte en meta, comprobación ejecutable, límites, contexto, entrega, tamaño (con la política de modelos del proyecto) y riesgos; revisa pedidos y analiza fallos. Hook que avisa cuando un pedido de trabajo no dice cómo se comprueba | base |
 
-### Terceros (fijados por SHA, auditados en `terceros/AUDITORIA.md`)
-aws-core, pr-review-toolkit, commit-commands, security-guidance, skill-creator, pyright-lsp,
-property-based-testing, static-analysis, supply-chain-risk-auditor, differential-review, modern-python,
-hf-cli. Varios con advertencias: leer la auditoría antes de activarlos.
+### Terceros
+El marketplace no trae plugins de terceros. El único que usa el kit es `pr-review-toolkit`: lo instala la plantilla
+`claude-review.yml`, fijado por SHA y auditado en `terceros/AUDITORIA.md`.
 
 ### Plantillas para repos (`plantillas/`)
 `pyproject` (ruff, ty, import-linter, deptry, complexipy, `exclude-newer`), pre-commit (prek), `.claude/settings.json`
@@ -71,13 +66,12 @@ Para pasar un repo a una entrega nueva, se vuelve a correr con el tag nuevo (cam
 `.claude/settings.json`) y después `claude plugin marketplace update kit-ingenieria-ia`. Sin `--ref`, el repo
 sigue la cabeza de `main`. Sin adoptar.py, el marketplace en una entrega se agrega con
 `claude plugin marketplace add Kevinbeltran123/kit-ingenieria-ia#v0.3.0` (comprobado: el plugin instalado queda
-con el commit del tag como versión). Los plugins de terceros que declaran `version` en su propio `plugin.json` solo se
-actualizan cuando su autor la sube (ver `terceros/README.md`).
+con el commit del tag como versión).
 
 ## Carpetas
 - `investigacion/` — 8 informes con evidencia y fuentes + `00-resumen.md`
 - `plugins/` — plugins propios, cada uno con README y pruebas
-- `terceros/` — auditoría de los plugins de terceros y cómo actualizar un SHA
+- `terceros/` — auditoría de `pr-review-toolkit` y cómo actualizar su SHA
 - `plantillas/`, `bin/adoptar.py` — configuración base para repos
 - `CONVENCIONES.md` — reglas para agregar skills, hooks y plugins
 - `ESTADO.md` — dónde quedamos
@@ -95,9 +89,7 @@ python3 bin/humo_plantillas.py   # repo nuevo con las plantillas, los pasos de s
 Los commits de solo formato van en `.git-blame-ignore-revs`; en local, `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Licencia
-MIT (ver `LICENSE`). Lo que viene de otros conserva su licencia: `plugins/flujo` es una copia editada de
-obra/superpowers (MIT, © Jesse Vincent, ver `plugins/flujo/LICENSE`) con una skill y un punto de pstack (MIT,
-© Lauren Tan, ver `plugins/flujo/LICENSE-pstack`), las 7 preguntas de benchmark de `rendimiento-python` también
-vienen de pstack (ver `plugins/python-ingenieria/LICENSE-pstack`) y las fuentes IBM Plex Mono del explicador son
-OFL 1.1 (ver su `OFL.txt`). Los plugins de terceros del marketplace no están copiados aquí: se instalan desde sus
-repos, con sus licencias.
+MIT (ver `LICENSE`). Lo que viene de otros conserva su licencia: las 7 preguntas de benchmark de
+`rendimiento-python` vienen de pstack (MIT, © Lauren Tan, ver `plugins/python-ingenieria/LICENSE-pstack`) y las
+fuentes IBM Plex Mono de `flota` son OFL 1.1 (ver su `OFL.txt`). `pr-review-toolkit` no está copiado aquí: lo
+instala la plantilla de revisión desde su repo, con su licencia.

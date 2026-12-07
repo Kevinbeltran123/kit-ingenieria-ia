@@ -70,7 +70,7 @@ def test_perfil_ml_crea_codeowners_del_evaluador(tmp_path):
 
 
 def test_otros_perfiles_no_crean_codeowners(tmp_path):
-    assert correr(tmp_path, "--perfil", "datos", "--sin-docker").returncode == 0
+    assert correr(tmp_path, "--perfil", "base", "--sin-docker").returncode == 0
     assert not (tmp_path / ".github/CODEOWNERS").exists()
 
 
