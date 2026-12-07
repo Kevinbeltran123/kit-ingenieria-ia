@@ -276,3 +276,46 @@ def test_cerrar_solo_cierra_el_espacio_si_sigue_siendo_del_carril(tmp_path, espa
     assert r.returncode == 0, r.stderr
     assert (["workspace", "close", "w5"] in llamadas(tmp_path)) is cierra
     assert json.loads((run / "carriles.json").read_text())["viejo"]["estado"] == "cerrado"
+
+
+def carril_con_worktree(tmp_path, repo):
+    (repo / ".gitignore").write_text("salida/\n")
+    git(repo, "add", ".gitignore")
+    git(repo, "commit", "-q", "-m", "ignorar salida")
+    run = tmp_path / "run"
+    wt = run / "wt" / "viejo"
+    git(repo, "worktree", "add", "-q", "-b", "flota/viejo", str(wt))
+    registro = {"viejo": {"estado": "enviado", "worktree": str(wt), "rama": "flota/viejo"}}
+    (run / "carriles.json").write_text(json.dumps(registro))
+    return run, wt
+
+
+def test_cerrar_borra_el_worktree_y_guarda_lo_que_solo_estaba_ahi(tmp_path, repo):
+    env = preparar_falsos(tmp_path)
+    run, wt = carril_con_worktree(tmp_path, repo)
+    (wt / "salida").mkdir()
+    (wt / "salida" / "final.csv").write_text("solo aquí\n")
+    (wt / "salida" / "comun.csv").write_text("igual\n")
+    (repo / "salida").mkdir()
+    (repo / "salida" / "comun.csv").write_text("igual\n")
+    (wt / ".venv").mkdir()
+    (wt / ".venv" / "lib.py").write_text("entorno\n")
+    r = correr(CARRIL, "cerrar", "--run", str(run), "--sesion", "s", "--nombre", "viejo", env=env)
+    assert r.returncode == 0, r.stderr
+    assert not wt.exists()
+    guardado = run / "archivo" / "carriles" / "viejo"
+    assert (guardado / "salida" / "final.csv").read_text() == "solo aquí\n"
+    assert not (guardado / "salida" / "comun.csv").exists(), "lo que ya está en el checkout no se copia"
+    assert not (guardado / ".venv").exists(), "los entornos y cachés no son trabajo"
+    assert not git(repo, "branch", "--list", "flota/viejo"), "la rama ya fusionada se borra"
+    assert "worktree borrado" in (run / "STATE.md").read_text()
+
+
+def test_cerrar_no_borra_un_worktree_con_cambios_sin_commit(tmp_path, repo):
+    env = preparar_falsos(tmp_path)
+    run, wt = carril_con_worktree(tmp_path, repo)
+    (wt / "a.txt").write_text("cambio sin commit\n")
+    r = correr(CARRIL, "cerrar", "--run", str(run), "--sesion", "s", "--nombre", "viejo", env=env)
+    assert r.returncode == 0, r.stderr
+    assert (wt / "a.txt").read_text() == "cambio sin commit\n"
+    assert "cambios sin commit" in (run / "STATE.md").read_text()

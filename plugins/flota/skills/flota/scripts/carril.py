@@ -10,7 +10,7 @@ Uso (todas las rutas absolutas o relativas al directorio actual):
   carril.py teclas     --sesion S --nombre N TECLA [TECLA ...]
   carril.py commit     --run DIR --nombre N -m "mensaje" [--incluir-nuevos]
   carril.py marcar     --run DIR --nombre N --estado activo|gate|enviado|cerrado
-  carril.py cerrar     --run DIR --sesion S --nombre N
+  carril.py cerrar     --run DIR --sesion S --nombre N   (cierra su espacio y borra su worktree si nada se pierde)
   carril.py lista      --run DIR --sesion S
   carril.py coordinador --sesion S --repo REPO [--run DIR] [--modelo M] [--permisos auto|preguntar]
 
@@ -27,6 +27,7 @@ Niveles de permisos (--permisos):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import re
 import shutil
@@ -468,8 +469,57 @@ def cmd_cerrar(a: argparse.Namespace) -> int:
             print(f"aviso: {e}", file=sys.stderr)
     c["estado"] = "cerrado"
     guardar_carriles(run, carriles)
-    anotar(run, f"{a.nombre} cerrado (el worktree queda en {c.get('worktree')})")
+    anotar(run, f"{a.nombre} cerrado ({retirar_worktree(run, a.nombre, c)})")
     return 0
+
+
+# Entornos, cachés y configuración de herramientas: no son trabajo del carril y se borran con el worktree.
+NO_ES_TRABAJO = {
+    ".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+    ".complexipy_cache", ".coverage", ".DS_Store", ".claude", ".cmux", ".atl",
+}  # fmt: skip
+
+
+def retirar_worktree(run: Path, nombre: str, c: dict) -> str:
+    """Borra el worktree de un carril cerrado sin perder nada y dice qué pasó, para la bitácora.
+
+    Lo que Git no guarda y no está igual en el checkout del repo se copia antes a <run>/archivo/carriles/<nombre>/.
+    Con cambios sin commit no se borra. La rama se borra solo si ya está fusionada (`git branch -d`).
+    """
+    ruta = Path(c.get("worktree") or "")
+    if not c.get("worktree") or not ruta.is_dir() or not ruta.resolve().is_relative_to((run / "wt").resolve()):
+        return f"sin worktree propio: {c.get('worktree')}"
+    try:
+        if git(str(ruta), "status", "--porcelain", "--untracked-files=no"):
+            return f"el worktree queda en {ruta}: tiene cambios sin commit"
+        repo = Path(git(str(ruta), "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+        guardados = 0
+        for linea in git(str(ruta), "status", "--porcelain", "-z", "--ignored", "--untracked-files=all").split("\0"):
+            if not linea.startswith(("??", "!!")) or NO_ES_TRABAJO & set(Path(linea[3:]).parts):
+                continue
+            inicio = ruta / linea[3:]
+            if inicio.is_symlink():  # p. ej. datos/ enlazado a la raíz de datos: no se recorre
+                continue
+            archivos = [Path(r) / f for r, _, fs in os.walk(inicio) for f in fs] if inicio.is_dir() else [inicio]
+            for f in archivos:
+                rel = f.relative_to(ruta)
+                gemelo = repo / rel
+                if f.is_symlink() or NO_ES_TRABAJO & set(rel.parts):
+                    continue
+                if gemelo.is_file() and gemelo.stat().st_size == f.stat().st_size:
+                    continue
+                destino = run / "archivo" / "carriles" / nombre / rel
+                destino.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, destino)
+                guardados += 1
+        git(str(repo), "worktree", "remove", "--force", str(ruta))
+    except (RuntimeError, OSError) as e:
+        return f"el worktree queda en {ruta}: {e}"
+    if c.get("rama"):
+        with contextlib.suppress(RuntimeError):  # sin fusionar: la rama queda en el repo
+            git(str(repo), "branch", "-d", c["rama"])
+    copia = f"; {guardados} archivos que solo estaban ahí, en archivo/carriles/{nombre}/" if guardados else ""
+    return "worktree borrado" + copia
 
 
 def cmd_lista(a: argparse.Namespace) -> int:
