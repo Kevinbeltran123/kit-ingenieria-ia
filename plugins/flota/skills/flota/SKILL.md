@@ -75,7 +75,8 @@ carril, díselo a la persona en lugar de buscar otro camino.
 5. **Recoger**: una entrega es una afirmación. Revisa el head, el diff contra los límites del brief y la evidencia
    antes de pasarla a la puerta. Codex en `auto`: revisa el diff y haz `carril.py commit --run <run> --nombre <n> -m
    "..."`.
-6. **Cerrar** el espacio cuando su cambio ya se envió: `carril.py cerrar ...` (el worktree queda en disco).
+6. **Cerrar** el espacio cuando su cambio ya se envió: `carril.py cerrar ...` (el worktree queda en disco; el espacio
+   de herdr solo se cierra si aún lleva el nombre del carril, porque herdr reutiliza sus números).
    `carril.py marcar --estado gate|enviado` mueve la tarjeta en el tablero.
 
 ## Puerta y envío
