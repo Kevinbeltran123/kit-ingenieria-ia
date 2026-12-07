@@ -457,7 +457,13 @@ def cmd_cerrar(a: argparse.Namespace) -> int:
         return 1
     if c.get("workspace"):
         try:
-            herdr(a.sesion, "workspace", "close", c["workspace"])
+            # herdr reutiliza los números de espacio al reiniciarse: se cierra solo si aún lleva el nombre del carril
+            espacios = herdr(a.sesion, "workspace", "list").get("result", {}).get("workspaces", [])
+            nombre = next((w.get("label") for w in espacios if w.get("workspace_id") == c["workspace"]), None)
+            if nombre == a.nombre:
+                herdr(a.sesion, "workspace", "close", c["workspace"])
+            elif nombre is not None:
+                print(f"aviso: no cierro {c['workspace']}: ahora es «{nombre}»", file=sys.stderr)
         except HerdrError as e:
             print(f"aviso: {e}", file=sys.stderr)
     c["estado"] = "cerrado"

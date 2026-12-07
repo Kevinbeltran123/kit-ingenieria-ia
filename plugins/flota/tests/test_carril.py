@@ -257,3 +257,22 @@ def test_el_worktree_hereda_la_configuracion_local(tmp_path, repo):
     (worktree / ".claude" / "settings.local.json").write_text("propio")
     carril.heredar_configuracion_local(str(repo), worktree)
     assert (worktree / ".claude" / "settings.local.json").read_text() == "propio", "no pisa uno que ya exista"
+
+
+@pytest.mark.parametrize(
+    ("espacios", "cierra"),
+    [
+        ([{"workspace_id": "w5", "label": "viejo"}], True),
+        ([{"workspace_id": "w5", "label": "otro"}], False),  # herdr reutilizó el número para otro carril
+        ([], False),  # el espacio ya no existe
+    ],
+)
+def test_cerrar_solo_cierra_el_espacio_si_sigue_siendo_del_carril(tmp_path, espacios, cierra):
+    env = preparar_falsos(tmp_path, {"agentes": {}, "espacios": espacios})
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "carriles.json").write_text(json.dumps({"viejo": {"estado": "activo", "workspace": "w5", "worktree": "/x"}}))
+    r = correr(CARRIL, "cerrar", "--run", str(run), "--sesion", "s", "--nombre", "viejo", env=env)
+    assert r.returncode == 0, r.stderr
+    assert (["workspace", "close", "w5"] in llamadas(tmp_path)) is cierra
+    assert json.loads((run / "carriles.json").read_text())["viejo"]["estado"] == "cerrado"
