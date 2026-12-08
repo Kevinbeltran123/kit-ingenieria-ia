@@ -302,7 +302,7 @@ def test_cerrar_borra_el_worktree_y_guarda_lo_que_solo_estaba_ahi(tmp_path, repo
     (wt / ".venv" / "lib.py").write_text("entorno\n")
     r = correr(CARRIL, "cerrar", "--run", str(run), "--sesion", "s", "--nombre", "viejo", env=env)
     assert r.returncode == 0, r.stderr
-    assert not wt.exists()
+    assert wt.is_symlink() and wt.resolve() == repo.resolve(), "queda un enlace al repo, no la copia"
     guardado = run / "archivo" / "carriles" / "viejo"
     assert (guardado / "salida" / "final.csv").read_text() == "solo aquí\n"
     assert not (guardado / "salida" / "comun.csv").exists(), "lo que ya está en el checkout no se copia"

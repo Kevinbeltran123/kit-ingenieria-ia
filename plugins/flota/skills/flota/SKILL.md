@@ -78,7 +78,8 @@ carril, díselo a la persona en lugar de buscar otro camino.
 6. **Cerrar** cada carril apenas su cambio se envió, y todos los entregados al cerrar la ronda: `carril.py cerrar ...`.
    Cierra su espacio de herdr (solo si aún lleva el nombre del carril, porque herdr reutiliza sus números) y borra su
    worktree: lo que Git no guarda y no está en el checkout del repo se copia antes a `<run>/archivo/carriles/<nombre>/`,
-   la rama se borra si ya está fusionada, y con cambios sin commit no borra nada y lo anota en la bitácora.
+   si la rama ya está fusionada la borra y deja `wt/<nombre>` como enlace al repo (los guiones de la corrida que citan
+   esa ruta siguen andando), y con cambios sin commit no borra nada y lo anota en la bitácora.
    `carril.py marcar --estado gate|enviado` mueve la tarjeta en el tablero.
 
 ## Puerta y envío

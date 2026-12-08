@@ -484,7 +484,8 @@ def retirar_worktree(run: Path, nombre: str, c: dict) -> str:
     """Borra el worktree de un carril cerrado sin perder nada y dice qué pasó, para la bitácora.
 
     Lo que Git no guarda y no está igual en el checkout del repo se copia antes a <run>/archivo/carriles/<nombre>/.
-    Con cambios sin commit no se borra. La rama se borra solo si ya está fusionada (`git branch -d`).
+    Con cambios sin commit no se borra. Si la rama ya está en el checkout del repo, se borra y wt/<nombre> queda como
+    enlace al repo, para los guiones de la corrida que citan esa ruta.
     """
     ruta = Path(c.get("worktree") or "")
     if not c.get("worktree") or not ruta.is_dir() or not ruta.resolve().is_relative_to((run / "wt").resolve()):
@@ -516,8 +517,10 @@ def retirar_worktree(run: Path, nombre: str, c: dict) -> str:
     except (RuntimeError, OSError) as e:
         return f"el worktree queda en {ruta}: {e}"
     if c.get("rama"):
-        with contextlib.suppress(RuntimeError):  # sin fusionar: la rama queda en el repo
+        with contextlib.suppress(RuntimeError):  # sin fusionar: la rama queda y no hay enlace
+            git(str(repo), "merge-base", "--is-ancestor", c["rama"], "HEAD")
             git(str(repo), "branch", "-d", c["rama"])
+            ruta.symlink_to(repo)  # los guiones de la corrida que citan wt/<nombre> siguen leyendo ese código
     copia = f"; {guardados} archivos que solo estaban ahí, en archivo/carriles/{nombre}/" if guardados else ""
     return "worktree borrado" + copia
 
