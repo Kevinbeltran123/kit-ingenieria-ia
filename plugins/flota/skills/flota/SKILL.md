@@ -75,8 +75,11 @@ carril, díselo a la persona en lugar de buscar otro camino.
 5. **Recoger**: una entrega es una afirmación. Revisa el head, el diff contra los límites del brief y la evidencia
    antes de pasarla a la puerta. Codex en `auto`: revisa el diff y haz `carril.py commit --run <run> --nombre <n> -m
    "..."`.
-6. **Cerrar** el espacio cuando su cambio ya se envió: `carril.py cerrar ...` (el worktree queda en disco; el espacio
-   de herdr solo se cierra si aún lleva el nombre del carril, porque herdr reutiliza sus números).
+6. **Cerrar** cada carril apenas su cambio se envió, y todos los entregados al cerrar la ronda: `carril.py cerrar ...`.
+   Cierra su espacio de herdr (solo si aún lleva el nombre del carril, porque herdr reutiliza sus números) y borra su
+   worktree: lo que Git no guarda y no está en el checkout del repo se copia antes a `<run>/archivo/carriles/<nombre>/`,
+   si la rama ya está fusionada la borra y deja `wt/<nombre>` como enlace al repo (los guiones de la corrida que citan
+   esa ruta siguen andando), y con cambios sin commit no borra nada y lo anota en la bitácora.
    `carril.py marcar --estado gate|enviado` mueve la tarjeta en el tablero.
 
 ## Puerta y envío
