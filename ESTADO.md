@@ -1,5 +1,12 @@
 # Estado
 
+## Dónde quedamos (2026-12-07, Gentle)
+Kevin pasa a programar todos sus proyectos desde Gentle Shell. `gentle/claude-code` reemplaza la extensión suelta que
+solo cubría appalma: lee los ajustes de usuario, proyecto y locales, los plugins activos y `~/.claude.json`, y aplica en
+Pi los hooks (PreToolUse, PostToolUse con `if` y `asyncRewake`, UserPromptSubmit, Stop, SessionStart), las reglas deny
+y ask, CLAUDE.md, la memoria, las skills, los comandos y los MCP. Probada con la configuración real de appalma-modelo
+y zociva; job `gentle` en el CI.
+
 ## Dónde quedamos (2026-12-07)
 Limpieza por uso real: el kit solo lo activa appalma-modelo, y en 302 sesiones de 30 días no se usaron `explicador`
 (retirado por Kevin el 24-nov), `flujo`, `devops-aws` ni `datos-optimizacion`; los 12 terceros del marketplace no los

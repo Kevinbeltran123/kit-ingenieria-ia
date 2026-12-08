@@ -20,6 +20,13 @@ Se instala **por repo**, nunca global.
 El marketplace no trae plugins de terceros. El único que usa el kit es `pr-review-toolkit`: lo instala la plantilla
 `claude-review.yml`, fijado por SHA y auditado en `terceros/AUDITORIA.md`.
 
+### Gentle Shell (`gentle/claude-code`)
+Extensión de Pi que le da a Gentle Shell la configuración de Claude Code de cada proyecto: los hooks (de los ajustes y
+de los plugins activos), las reglas `permissions.deny` y `ask`, `~/.claude/CLAUDE.md` con sus `@importaciones`, la
+memoria del proyecto, las skills, los comandos y los servidores MCP. Se activa en `~/.gentle-shell/agent/settings.json`
+con `"extensions": ["~/.claude/plugins/marketplaces/kit-ingenieria-ia/gentle/claude-code"]`. No replica el sandbox de
+Claude Code ni los subagentes de los plugins.
+
 ### Plantillas para repos (`plantillas/`)
 `pyproject` (ruff, ty, import-linter, deptry, complexipy, `exclude-newer`), pre-commit (prek), `.claude/settings.json`
 (marketplace, plugins, reglas deny, sandbox, sin atribución a Claude), `CLAUDE.md`, CI, revisión con Claude, Dependabot, Dockerfile.
@@ -73,16 +80,19 @@ con el commit del tag como versión).
 - `plugins/` — plugins propios, cada uno con README y pruebas
 - `terceros/` — auditoría de `pr-review-toolkit` y cómo actualizar su SHA
 - `plantillas/`, `bin/adoptar.py` — configuración base para repos
+- `gentle/` — la extensión que aplica la configuración de Claude Code en Gentle Shell
 - `CONVENCIONES.md` — reglas para agregar skills, hooks y plugins
 - `ESTADO.md` — dónde quedamos
 
 ## Verificar el kit
 El CI (`.github/workflows/ci.yml`) lo hace en cada push: las pruebas de cada plugin con Python 3.9 y 3.12,
-`claude plugin validate`, la prueba de humo de las plantillas, ruff sobre el código del kit y zizmor. En local:
+`claude plugin validate`, la prueba de humo de las plantillas, ruff sobre el código del kit, las pruebas de la
+extensión de Gentle y zizmor. En local:
 ```sh
 claude plugin validate .
 for t in plugins/*/tests bin/tests; do python3 -m pytest "$t" -q; done
 uvx ruff@0.17.3 check . && uvx ruff@0.17.3 format --check .   # el kit se aplica sus reglas (pyproject.toml)
+node --test gentle/              # extensión de Gentle Shell (Node 23.6 o más: corre el TypeScript sin compilar)
 python3 bin/humo_plantillas.py   # repo nuevo con las plantillas, los pasos de su CI y su imagen Docker (necesita red y Docker;
                                  # --sin-docker para saltar la imagen a propósito: sin Docker y sin la opción, sale con 1)
 ```

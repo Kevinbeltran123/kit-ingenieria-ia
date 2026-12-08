@@ -1,6 +1,6 @@
 # CI del kit: pruebas de cada plugin con Python 3.9 y 3.12, validación del marketplace, prueba de
-# humo de las plantillas (con la imagen Docker), ruff sobre el código del propio kit y zizmor sobre los
-# workflows. Acciones fijadas por SHA (las mismas de plantillas/github/workflows) y herramientas con más
+# humo de las plantillas (con la imagen Docker), ruff sobre el código del propio kit, las pruebas de la
+# extensión de Gentle Shell y zizmor sobre los workflows. Acciones fijadas por SHA (las mismas de plantillas/github/workflows) y herramientas con más
 # de 7 días de publicadas.
 name: CI
 
@@ -91,6 +91,19 @@ jobs:
         run: |
           uvx ruff@0.17.3 check .
           uvx ruff@0.17.3 format --check .
+
+  gentle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+      - name: extensión claude-code de Gentle Shell (Node corre el TypeScript sin compilar)
+        run: node --test gentle/
 
   workflows:
     runs-on: ubuntu-latest
