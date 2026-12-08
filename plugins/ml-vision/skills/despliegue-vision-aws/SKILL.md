@@ -1,6 +1,6 @@
 ---
 name: despliegue-vision-aws
-description: Cómo entrenar, registrar, desplegar y monitorear modelos de visión en AWS con costo bajo: SageMaker Training con spot, MLflow App (serverless) y Model Registry, Batch Transform para ortomosaicos de dron, Lambda con ONNX en CPU para fotos sueltas, modelos INT8 sin conexión en campo, paridad ONNX y drift de embeddings. Úsala al diseñar el despliegue, exportar a ONNX o configurar monitoreo de un modelo de visión. SageMaker, MLOps, ONNX Runtime, model drift.
+description: "Cómo entrenar, registrar, desplegar y monitorear modelos de visión en AWS con costo bajo: SageMaker Training con spot, MLflow App (serverless) y Model Registry, Batch Transform para ortomosaicos de dron, Lambda con ONNX en CPU para fotos sueltas, modelos INT8 sin conexión en campo, paridad ONNX y drift de embeddings. Úsala al diseñar el despliegue, exportar a ONNX o configurar monitoreo de un modelo de visión. SageMaker, MLOps, ONNX Runtime, model drift."
 ---
 
 # Despliegue de visión en AWS
