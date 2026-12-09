@@ -187,3 +187,31 @@ test("un hook Stop que bloquea hace seguir al agente una vez, y con stop_hook_ac
   assert.equal(await on.agent_before_settle({ outcome: "completed", entries: [] }, ctx), undefined);
   assert.equal(await on.agent_before_settle({ outcome: "aborted", entries: [] }, ctx), undefined, "con Esc no corre");
 });
+
+test("un hook Stop recibe las herramientas del turno y su additionalContext hace seguir al agente", async () => {
+  const guion = join(BASE, "recordar.py");
+  escribir(
+    guion,
+    py(
+      'usos = [b for l in open(d["transcript_path"]) for b in (json.loads(l).get("message", {}).get("content") or []) if isinstance(b, dict)]\n' +
+        'if not d.get("stop_hook_active") and any(b["name"] in ("Edit", "Agent") for b in usos) and not any("/wiki/" in json.dumps(b["input"]) for b in usos):\n' +
+        '    print(json.dumps({"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": "falta la boveda"}}))',
+    ),
+  );
+  const otro = join(BASE, "repo-recordar");
+  execFileSync("git", ["init", "-q", otro]);
+  escribir(join(otro, ".claude", "settings.local.json"), { hooks: { Stop: [hook(`python3 ${guion}`)] } });
+  const on = {};
+  extension({ on: (e, f) => (on[e] = f) }, { home: join(BASE, "home-vacio") }); // sin los hooks Stop de las otras pruebas
+  const ctx = { cwd: otro, hasUI: false, model: { id: "m" } };
+  const parar = () => on.agent_before_settle({ outcome: "completed", entries: [] }, ctx);
+  await on.input?.({ text: "hola" }, ctx);
+  assert.equal(await parar(), undefined, "sin trabajo en el turno no recuerda");
+  await on.tool_result({ toolName: "subagent_run", input: { agent: "gentle-ai-worker" }, content: [] }, ctx);
+  const primera = await parar();
+  assert.equal(primera.continue, true);
+  assert.match(primera.entries[0].content, /falta la boveda/);
+  assert.equal(await parar(), undefined, "con stop_hook_active ya no insiste");
+  await on.tool_result({ toolName: "edit", input: { path: "wiki/pagina.md", oldText: "a", newText: "b" }, content: [] }, ctx);
+  assert.equal(await parar(), undefined, "si el turno tocó wiki/, no recuerda");
+});
