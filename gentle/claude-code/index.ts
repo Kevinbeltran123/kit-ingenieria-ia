@@ -9,13 +9,14 @@
  * - ~/.claude/CLAUDE.md con sus @importaciones, .claude/CLAUDE.md, CLAUDE.local.md y la memoria (MEMORY.md);
  * - skills y comandos de ~/.claude, del proyecto y de los plugins activos;
  * - servidores MCP de usuario, locales y los de .mcp.json que Claude Code tiene aprobados.
+ * Los hooks Stop reciben en transcript_path las herramientas del turno, en el formato de Claude Code.
  * No traduce Notification, SubagentStop ni SessionEnd, ni los hooks que pintan el estado de Claude Code en iTerm2 y
  * herdr: Gentle tiene los suyos. Pi ya carga los CLAUDE.md y AGENTS.md de la carpeta y sus padres.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 
 // si: el filtro `if` (una regla como `Bash(git*commit*)`); asincrono: asyncRewake, corre aparte y, si sale con 2,
@@ -337,17 +338,37 @@ export default function (pi: any, opciones: { home?: string } = {}) {
   let continuaciones = 0;
   let pendiente: string[] = [];
   let registrados: string[] = [];
+  let turno: { name: string; input: any }[] = []; // herramientas que corrieron desde el último mensaje de la persona
   let inicio: Promise<void> = Promise.resolve(); // SessionStart corre aparte para no frenar el arranque
 
   const config = (cwd: string) => (cfg && cfg.cwd === cwd ? cfg : (cfg = cargar(cwd, home)));
   const avisar = (ctx: any, texto: string) => ctx.hasUI && ctx.ui?.notify?.(texto, "info");
+
+  // Claude Code le da a cada hook la transcripción de la sesión; Pi guarda la suya con otro formato. Para Stop se
+  // escribe una con las herramientas del turno, que es lo que leen los hooks que deciden por lo que se hizo.
+  // Lleva los argumentos de las herramientas (comandos, texto escrito): va a una carpeta propia, solo del usuario.
+  let privada = "";
+  function transcripcion(): string {
+    const lineas = [
+      { type: "user", message: { role: "user", content: "" } },
+      { type: "assistant", message: { role: "assistant", content: turno.map((t) => ({ type: "tool_use", ...t })) } },
+    ];
+    try {
+      privada ||= mkdtempSync(join(tmpdir(), "claude-code-gentle-")); // mkdtemp la crea con permisos 0700
+      const ruta = join(privada, `${sesion}.jsonl`);
+      writeFileSync(ruta, lineas.map((l) => JSON.stringify(l)).join("\n") + "\n", { mode: 0o600 });
+      return ruta;
+    } catch {
+      return "";
+    }
+  }
 
   async function lanzar(evento: string, ctx: any, extra: object, nombres: (string | undefined)[] | null, a: Accion | null = null) {
     const c = config(ctx.cwd);
     const tokens = ctx.getContextUsage?.()?.tokens;
     const datos = {
       session_id: sesion,
-      transcript_path: "",
+      transcript_path: evento === "Stop" ? transcripcion() : "",
       cwd: ctx.cwd,
       permission_mode: "default",
       hook_event_name: evento,
@@ -413,6 +434,7 @@ export default function (pi: any, opciones: { home?: string } = {}) {
     await inicio;
     continuaciones = 0;
     promptId = randomUUID();
+    turno = [];
     for (const [h, l] of await lanzar("UserPromptSubmit", ctx, { prompt: event.text ?? "" }, null)) {
       if (l.aviso) avisar(ctx, l.aviso);
       if (l.bloquea) {
@@ -464,9 +486,10 @@ export default function (pi: any, opciones: { home?: string } = {}) {
   });
 
   pi.on("tool_result", async (event: any, ctx: any) => {
-    if (event.isError) return;
     const a = aClaude(event.toolName, event.input, ctx.cwd, home);
-    if (!a) return;
+    if (a) turno.push({ name: a.tool_name, input: a.tool_input });
+    else if (event.toolName === "subagent_run") turno.push({ name: "Agent", input: event.input ?? {} });
+    if (event.isError || !a) return;
     const contenido: any[] = Array.isArray(event.content) ? event.content : [];
     const salida = contenido.filter((x) => x?.type === "text").map((x) => x.text).join("\n");
     const extra = { tool_name: a.tool_name, tool_input: a.tool_input, tool_response: { output: salida, stdout: salida, success: true } };
@@ -488,6 +511,7 @@ export default function (pi: any, opciones: { home?: string } = {}) {
     for (const [, l] of await lanzar("Stop", ctx, { stop_hook_active: continuaciones > 0 }, null)) {
       if (l.aviso) avisar(ctx, l.aviso);
       if (l.bloquea && l.motivo) motivos.push(l.motivo);
+      else if (l.contexto) motivos.push(l.contexto); // additionalContext: Claude Code se lo da al modelo y sigue
     }
     if (!motivos.length || continuaciones >= MAX_CONTINUAR) {
       continuaciones = 0;
