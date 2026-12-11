@@ -1,7 +1,12 @@
 """Stop: antes de que Claude termine, revisa tipos, arquitectura y pruebas.
 
-Solo actúa si en esta sesión se editaron archivos .py (lo anota
-ruff_al_editar.py) y solo corre lo que el repo tenga configurado.
+Solo actúa si en esta sesión se editaron archivos .py del repo (lo anota
+ruff_al_editar.py) y solo corre lo que el repo tenga configurado. Los tipos
+se revisan sobre lo editado. Las pruebas solo corren si se editó algo en
+CARPETAS_CON_PRUEBAS, y entonces corre la orden de CALIDAD_PRUEBAS_AL_CIERRE
+si el repo la define (por ejemplo `just necesarias`), o la suite completa.
+La suite completa de un cambio que no toca esas carpetas queda para el
+pre-push y la revisión antes de fusionar.
 Si algo falla, sale con 2 y Claude debe arreglarlo. Una herramienta
 configurada que no está instalada cuenta igual: no se revisó, así que
 bloquea con la instrucción de instalarla en vez de dejar pasar en
@@ -16,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -24,6 +30,7 @@ from pathlib import Path
 
 MAX_LINEAS = 40
 MAX_BLOQUEOS = 2
+CARPETAS_CON_PRUEBAS = ("src", "tests")
 
 
 def buscar_herramienta(raiz: Path, nombre: str) -> str | None:
@@ -39,10 +46,13 @@ def configurado(raiz: Path, seccion: str, *archivos: str) -> bool:
     return any((raiz / a).exists() for a in archivos)
 
 
-def comandos(raiz: Path, editados: list[str]) -> tuple[list[tuple[str, list[str], set[int]]], list[str]]:
-    """Devuelve (nombre, comando, códigos de salida aceptados) según lo que use el repo, y lo
-    configurado que no está instalado: eso no se revisó y no puede contar como que pasó."""
-    lista, faltan = [], []
+def comandos(
+    raiz: Path, editados: list[str]
+) -> tuple[list[tuple[str, list[str], set[int]]], list[str], dict[str, str]]:
+    """Devuelve (nombre, comando, códigos de salida aceptados) según lo que use el repo, lo
+    configurado que no está instalado (eso no se revisó y no puede contar como que pasó) y los
+    fallos de una orden que no se puede correr, ya redactados."""
+    lista, faltan, invalidas = [], [], {}
     tipos = [
         nombre
         for nombre, seccion, archivos in [
@@ -67,14 +77,30 @@ def comandos(raiz: Path, editados: list[str]) -> tuple[list[tuple[str, list[str]
         else:
             faltan.append("lint-imports")
 
-    if configurado(raiz, "tool.pytest", "pytest.ini") or (raiz / "tests").is_dir():
+    toca_pruebas = any(Path(p).relative_to(raiz).parts[0] in CARPETAS_CON_PRUEBAS for p in editados)
+    propia = os.environ.get("CALIDAD_PRUEBAS_AL_CIERRE", "").strip()
+    if not toca_pruebas:
+        pass
+    elif propia:
+        try:
+            orden = shlex.split(propia)
+            motivo = "" if shutil.which(orden[0]) else f"`{orden[0]}` no está en el PATH"
+        except ValueError:
+            motivo = "comillas sin cerrar"
+        if motivo:
+            invalidas["pruebas"] = (
+                f"## pruebas: CALIDAD_PRUEBAS_AL_CIERRE no se pudo correr ({motivo}). Corrige la variable o quítala."
+            )
+        else:
+            lista.append(("pruebas", orden, {0}))
+    elif configurado(raiz, "tool.pytest", "pytest.ini") or (raiz / "tests").is_dir():
         pytest = buscar_herramienta(raiz, "pytest")
         if pytest:
             # 5 = no encontró pruebas; no es un fallo.
             lista.append(("pytest", [pytest, "-x", "-q", "--no-header"], {0, 5}))
         else:
             faltan.append("pytest")
-    return lista, faltan
+    return lista, faltan, invalidas
 
 
 def bloqueos_previos(contador: Path) -> int:
@@ -93,10 +119,17 @@ def main() -> int:
     if not marca.exists():
         return 0
 
-    raiz = Path(os.environ.get("CLAUDE_PROJECT_DIR") or datos.get("cwd") or ".")
-    editados = sorted({p for p in marca.read_text().splitlines() if p and Path(p).exists()})
+    raiz = Path(os.environ.get("CLAUDE_PROJECT_DIR") or datos.get("cwd") or ".").resolve()
+    editados = sorted(
+        {p for p in marca.read_text().splitlines() if p and Path(p).exists() and Path(p).resolve().is_relative_to(raiz)}
+    )
+    if not editados:  # solo se editaron .py de fuera del repo: no hay nada del repo que revisar
+        marca.unlink()
+        contador.unlink(missing_ok=True)
+        return 0
+    editados = [str(Path(p).resolve()) for p in editados]
 
-    lista, faltan = comandos(raiz, editados)
+    lista, faltan, invalidas = comandos(raiz, editados)
     fallos = {
         nombre: (
             f"## {nombre}: está configurado pero no instalado, así que no se revisó\n"
@@ -104,6 +137,7 @@ def main() -> int:
         )
         for nombre in faltan
     }
+    fallos.update(invalidas)
     for nombre, cmd, aceptados in lista:
         r = subprocess.run(cmd, cwd=raiz, capture_output=True, text=True)
         if r.returncode not in aceptados:

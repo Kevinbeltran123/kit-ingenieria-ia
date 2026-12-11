@@ -12,7 +12,8 @@ HOOKS = Path(__file__).resolve().parent.parent / "hooks"
 
 
 @pytest.fixture
-def proyecto(tmp_path):
+def proyecto(tmp_path, monkeypatch):
+    monkeypatch.delenv("CALIDAD_PRUEBAS_AL_CIERRE", raising=False)  # la del repo de quien corre las pruebas
     raiz = tmp_path / "repo"
     (raiz / ".venv" / "bin").mkdir(parents=True)
     (raiz / "app.py").write_text("x = 1\n")
@@ -49,8 +50,12 @@ def marca(temporal: Path, sesion: str) -> Path:
     return temporal / "claude-calidad-python" / sesion
 
 
-def editar(raiz, temporal, sesion="s1"):
-    datos = {"session_id": sesion, "tool_input": {"file_path": str(raiz / "app.py")}}
+def editar(raiz, temporal, sesion="s1", archivo="app.py"):
+    ruta = raiz / archivo
+    if not ruta.exists():
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_text("x = 1\n")
+    datos = {"session_id": sesion, "tool_input": {"file_path": str(ruta)}}
     return correr("ruff_al_editar.py", datos, raiz, temporal)
 
 
@@ -102,7 +107,7 @@ def test_pruebas_que_fallan_bloquean_el_final(proyecto):
     herramienta_falsa(raiz, "ruff", 0)
     herramienta_falsa(raiz, "pytest", 1, "FAILED tests/test_app.py::test_suma")
     (raiz / "tests").mkdir()
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal)
     assert r.returncode == 2
     assert "pytest falló" in r.stderr and "test_suma" in r.stderr
@@ -114,7 +119,7 @@ def test_tras_corregir_vuelve_a_verificar(proyecto):
     herramienta_falsa(raiz, "ruff", 0)
     registro = herramienta_falsa(raiz, "pytest", 1, "FAILED tests/test_app.py::test_suma")
     (raiz / "tests").mkdir()
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     assert correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal).returncode == 2
 
     herramienta_falsa(raiz, "pytest", 0)  # Claude corrigió el bug
@@ -129,7 +134,7 @@ def test_si_sigue_fallando_bloquea_dos_veces_y_despues_avisa(proyecto):
     herramienta_falsa(raiz, "ruff", 0)
     herramienta_falsa(raiz, "pytest", 1, "FAILED tests/test_app.py::test_suma")
     (raiz / "tests").mkdir()
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     assert correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal).returncode == 2
     continuar = {"session_id": "s1", "stop_hook_active": True}
     assert correr("revisar_al_terminar.py", continuar, raiz, temporal).returncode == 2
@@ -146,7 +151,7 @@ def test_el_bloqueo_de_otro_plugin_no_salta_la_revision(proyecto):
     herramienta_falsa(raiz, "ruff", 0)
     herramienta_falsa(raiz, "pytest", 1)
     (raiz / "tests").mkdir()
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     r = correr("revisar_al_terminar.py", {"session_id": "s1", "stop_hook_active": True}, raiz, temporal)
     assert r.returncode == 2
 
@@ -156,7 +161,7 @@ def test_un_mensaje_nuevo_de_la_persona_reinicia_las_oportunidades(proyecto):
     herramienta_falsa(raiz, "ruff", 0)
     herramienta_falsa(raiz, "pytest", 1)
     (raiz / "tests").mkdir()
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     assert correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal).returncode == 2
     continuar = {"session_id": "s1", "stop_hook_active": True}
     assert correr("revisar_al_terminar.py", continuar, raiz, temporal).returncode == 2
@@ -209,7 +214,7 @@ def test_herramienta_configurada_sin_instalar_no_pasa_en_silencio(proyecto):
     (raiz / "pyproject.toml").write_text("[tool.ty]\n")
     (raiz / "tests").mkdir()
     herramienta_falsa(raiz, "ruff", 0)
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal, path_minimo=True)
     assert r.returncode == 2
     assert "ty: está configurado pero no instalado" in r.stderr
@@ -221,7 +226,7 @@ def test_sin_herramientas_tras_dos_intentos_avisa_que_no_se_reviso(proyecto):
     raiz, temporal = proyecto
     (raiz / "tests").mkdir()
     herramienta_falsa(raiz, "ruff", 0)
-    editar(raiz, temporal)
+    editar(raiz, temporal, archivo="src/app.py")
     continuar = {"session_id": "s1", "stop_hook_active": True}
     assert correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal, path_minimo=True).returncode == 2
     assert correr("revisar_al_terminar.py", continuar, raiz, temporal, path_minimo=True).returncode == 2
@@ -249,6 +254,74 @@ def test_una_subtabla_de_ty_cuenta_como_configurado(proyecto):
     r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal, path_minimo=True)
     assert r.returncode == 2
     assert "ty: está configurado pero no instalado" in r.stderr
+
+
+def test_solo_python_de_fuera_del_repo_no_revisa_nada(proyecto):
+    raiz, temporal = proyecto
+    (raiz / "pyproject.toml").write_text("[tool.ty]\n")
+    (raiz / "tests").mkdir()
+    herramienta_falsa(raiz, "ruff", 0)
+    ty = herramienta_falsa(raiz, "ty", 1, "error: tipo incorrecto")
+    pytest_ = herramienta_falsa(raiz, "pytest", 1, "FAILED tests/test_app.py::test_suma")
+    editar(raiz, temporal, archivo="../fuera/guion.py")
+    r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal)
+    assert r.returncode == 0, r.stderr
+    assert not ty.exists() and not pytest_.exists()
+    assert not marca(temporal, "s1").exists()
+
+
+def test_python_del_repo_fuera_de_src_y_tests_revisa_tipos_sin_pruebas(proyecto):
+    raiz, temporal = proyecto
+    (raiz / "pyproject.toml").write_text("[tool.ty]\n")
+    (raiz / "tests").mkdir()
+    herramienta_falsa(raiz, "ruff", 0)
+    ty = herramienta_falsa(raiz, "ty", 0)
+    pytest_ = herramienta_falsa(raiz, "pytest", 1, "FAILED tests/test_app.py::test_suma")
+    editar(raiz, temporal, archivo="guiones/x.py")
+    r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal)
+    assert r.returncode == 0, r.stderr
+    assert "guiones/x.py" in ty.read_text()
+    assert not pytest_.exists()
+
+
+def test_la_orden_de_pruebas_del_repo_reemplaza_a_pytest(proyecto, monkeypatch):
+    raiz, temporal = proyecto
+    (raiz / "tests").mkdir()
+    herramienta_falsa(raiz, "ruff", 0)
+    pytest_ = herramienta_falsa(raiz, "pytest", 0)
+    just = herramienta_falsa(raiz, "just", 1, "FAILED tests/test_app.py::test_suma")
+    monkeypatch.setenv("CALIDAD_PRUEBAS_AL_CIERRE", f"{raiz / '.venv' / 'bin' / 'just'} necesarias")
+    editar(raiz, temporal, archivo="src/app.py")
+    r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal)
+    assert r.returncode == 2
+    assert "pruebas falló" in r.stderr and "test_suma" in r.stderr
+    assert just.read_text().strip() == "necesarias"
+    assert not pytest_.exists()
+
+
+@pytest.mark.parametrize(
+    ("orden", "motivo"),
+    [("no-existe necesarias", "`no-existe` no está en el PATH"), ("just 'necesarias", "comillas sin cerrar")],
+)
+def test_orden_de_pruebas_invalida_bloquea_sin_caerse(proyecto, monkeypatch, orden, motivo):
+    raiz, temporal = proyecto
+    herramienta_falsa(raiz, "ruff", 0)
+    monkeypatch.setenv("CALIDAD_PRUEBAS_AL_CIERRE", orden)
+    editar(raiz, temporal, archivo="src/app.py")
+    r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal, path_minimo=True)
+    assert r.returncode == 2, r.stderr
+    assert f"## pruebas: CALIDAD_PRUEBAS_AL_CIERRE no se pudo correr ({motivo})." in r.stderr
+    assert "Traceback" not in r.stderr
+
+
+def test_editar_una_prueba_corre_pytest(proyecto):
+    raiz, temporal = proyecto
+    herramienta_falsa(raiz, "ruff", 0)
+    herramienta_falsa(raiz, "pytest", 1, "FAILED tests/test_app.py::test_suma")
+    editar(raiz, temporal, archivo="tests/test_app.py")
+    r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal)
+    assert r.returncode == 2
+    assert "pytest falló" in r.stderr and "test_suma" in r.stderr
 
 
 # --- no_silenciar.py ---
