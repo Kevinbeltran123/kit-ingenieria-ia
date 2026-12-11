@@ -299,6 +299,21 @@ def test_la_orden_de_pruebas_del_repo_reemplaza_a_pytest(proyecto, monkeypatch):
     assert not pytest_.exists()
 
 
+@pytest.mark.parametrize(
+    ("orden", "motivo"),
+    [("no-existe necesarias", "`no-existe` no está en el PATH"), ("just 'necesarias", "comillas sin cerrar")],
+)
+def test_orden_de_pruebas_invalida_bloquea_sin_caerse(proyecto, monkeypatch, orden, motivo):
+    raiz, temporal = proyecto
+    herramienta_falsa(raiz, "ruff", 0)
+    monkeypatch.setenv("CALIDAD_PRUEBAS_AL_CIERRE", orden)
+    editar(raiz, temporal, archivo="src/app.py")
+    r = correr("revisar_al_terminar.py", {"session_id": "s1"}, raiz, temporal, path_minimo=True)
+    assert r.returncode == 2, r.stderr
+    assert f"## pruebas: CALIDAD_PRUEBAS_AL_CIERRE no se pudo correr ({motivo})." in r.stderr
+    assert "Traceback" not in r.stderr
+
+
 def test_editar_una_prueba_corre_pytest(proyecto):
     raiz, temporal = proyecto
     herramienta_falsa(raiz, "ruff", 0)
